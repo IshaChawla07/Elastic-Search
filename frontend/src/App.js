@@ -34,6 +34,8 @@ function formatKey(key) {
 
 function App() {
   const [globalText, setGlobalText] = useState("");
+  const [lastQuery, setLastQuery] = useState("");
+  const [lastField, setLastField] = useState("");
   const [field, setField] = useState("");
   const [entityValue, setEntityValue] = useState("");
   const [results, setResults] = useState([]);
@@ -52,6 +54,8 @@ function App() {
         query: globalText,
       });
       setResults(res.data);
+      setLastQuery(globalText);
+      setLastField("");
       setSearched(true);
     } catch (error) {
       console.error(error);
@@ -74,6 +78,8 @@ function App() {
         value: entityValue,
       });
       setResults(res.data);
+      setLastQuery(entityValue);
+      setLastField(field);
       setSearched(true);
     } catch (error) {
       console.error(error);
@@ -86,6 +92,31 @@ function App() {
 
   const handleKeyDown = (e, searchFn) => {
     if (e.key === "Enter") searchFn();
+  };
+
+  // --- Highlight helpers ---
+  const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  const highlightText = (text, query) => {
+    if (!query) return text;
+    const tokens = query.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return text;
+    const re = new RegExp(tokens.map(escapeRegExp).join("|"), "gi");
+    const matches = text.match(re);
+    if (!matches) return text;
+    const parts = text.split(re);
+    const nodes = [];
+    for (let i = 0; i < parts.length; i++) {
+      nodes.push(parts[i]);
+      if (i < matches.length) nodes.push(<mark key={i}>{matches[i]}</mark>);
+    }
+    return nodes;
+  };
+
+  const renderValue = (value, key) => {
+    const str = value == null ? "" : String(value);
+    const shouldHighlight = lastQuery && (lastField === "" || lastField === key);
+    return shouldHighlight ? highlightText(str, lastQuery) : str;
   };
 
   return (
@@ -156,17 +187,19 @@ function App() {
             <span className="results-count">({results.length} found)</span>
           </h2>
 
-          {results.length === 0 ? (
+            {results.length === 0 ? (
             <p className="no-results">No records found</p>
           ) : (
             results.map((item, index) => (
               <div key={index} className="result-card">
-                {Object.entries(item).map(([key, value]) => (
-                  <p key={key}>
-                    <strong>{formatKey(key)}:</strong>{" "}
-                    {String(value)}
-                  </p>
-                ))}
+                {Object.entries(item)
+                  .filter(([key]) => !key.startsWith("@") && key !== "timestamp" && key !== "net")
+                  .map(([key, value]) => (
+                    <p key={key}>
+                      <strong>{formatKey(key)}:</strong>{" "}
+                      {renderValue(value, key)}
+                    </p>
+                  ))}
               </div>
             ))
           )}

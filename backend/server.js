@@ -24,7 +24,7 @@ app.post(["/global-search", "/api/global-search"], async (req, res) => {
           bool: {
             should: [
               { multi_match: { query: query, fields: ["name","father_name","mother_name","school_name","address","biodata","hobbies","area_of_interest","projects","certifications","achievements","medical_details","motivational_statement","career_goal","award_details"], fuzziness: "AUTO" } },
-              ...KEYWORD_FIELDS.map(f => ({ wildcard: { [f]: { value: "*" + query.toLowerCase() + "*" } } }))
+              ...KEYWORD_FIELDS.map(f => ({ wildcard: { [f]: { value: "*" + query + "*", case_insensitive: true } } }))
             ],
             minimum_should_match: 1
           }
@@ -56,7 +56,7 @@ app.post(["/entity-search", "/api/entity-search"], async (req, res) => {
     const { field, value } = req.body;
     if (!field || !value) return res.json([]);
     const esQuery = KEYWORD_FIELDS.includes(field)
-      ? { wildcard: { [field]: { value: "*" + value.toLowerCase() + "*" } } }
+      ? { wildcard: { [field]: { value: "*" + value + "*", case_insensitive: true } } }
       : { match: { [field]: { query: value, fuzziness: "AUTO" } } };
     const result = await client.search({
       index: INDEX_NAME,
