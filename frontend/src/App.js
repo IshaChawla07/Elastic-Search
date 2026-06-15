@@ -113,8 +113,14 @@ function App() {
     return nodes;
   };
 
-  const renderValue = (value, key) => {
+  const renderValue = (value, key, item) => {
     const str = value == null ? "" : String(value);
+    const fieldHighlight = item?._highlight?.[key];
+
+    if (fieldHighlight && fieldHighlight.length > 0) {
+      return <span dangerouslySetInnerHTML={{ __html: fieldHighlight[0] }} />;
+    }
+
     const shouldHighlight = lastQuery && (lastField === "" || lastField === key);
     return shouldHighlight ? highlightText(str, lastQuery) : str;
   };
@@ -197,7 +203,7 @@ function App() {
                   .map(([key, value]) => (
                     <p key={key}>
                       <strong>{formatKey(key)}:</strong>{" "}
-                      {renderValue(value, key)}
+                      {renderValue(value, key, item)}
                     </p>
                   ))}
               </div>
